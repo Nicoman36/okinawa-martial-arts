@@ -17,6 +17,7 @@ def main():
     for loc, rest in re.findall(r"<url><loc>([^<]+)</loc>(.*?)</url>", xml):
         m = re.search(r"<lastmod>([^<]+)</lastmod>", rest)
         if m and m.group(1) >= cutoff: urls.append(loc)
+    if urls: urls += [BASE + "/llms.txt", BASE + "/llms-full.txt"]  # regenerated on every build
     urls = urls[:9000]
     if not urls:
         print("nothing recent to submit"); return

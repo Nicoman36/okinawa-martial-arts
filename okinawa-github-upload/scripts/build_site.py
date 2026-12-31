@@ -710,6 +710,7 @@ def build_sources():
 <div class="prose"><p class="sub">情報の出どころと、他者の掲載情報の扱い方。</p>
 <h2>方針</h2><ul><li><b>内容ではなく事実のみ。</b>名称・住所・電話番号・稽古時間といった事実を記録し、運営者へリンクします。説明文・写真・評価・口コミ・ページ構成は複製しません。</li>
 <li><b>ディレクトリは「手がかり」。</b>民間ディレクトリ（THE GYMS 沖縄など）は、ジムの存在を知るためにだけ使い、運営者の公式サイトや電話で確認します。確認できないものはその旨を表示します。</li>
+<li><b>AIアシスタント・検索ツール向け。</b>ディレクトリの概要を<a href="/llms.txt">/llms.txt</a>に、全ガイドと全掲載のテキストを<a href="/llms-full.txt">/llms-full.txt</a>に掲載しています（英語）。</li>
 <li><b>robots.txtと利用規約を尊重。</b>自動アクセスを禁じるサイトは取得していません。</li>
 <li><b>地図。</b>地図サービスのデータは複製・埋め込みをしません。「Googleマップで開く」はお使いのアプリで検索を開くだけです。座標は国土地理院の公開住所検索を使い、地図表示はOpenStreetMapです。</li>
 <li><b>削除。</b>運営者はいつでも修正・削除を依頼できます（<a href="{url("/for-dojos/")}">運営者の方へ</a>）。</li></ul></div>
@@ -719,6 +720,7 @@ def build_sources():
 <div class="prose"><p class="sub">Where the information comes from, and how we treat other people's listings.</p>
 <h2>Our policy</h2><ul><li><b>Facts, not content.</b> We record facts (a name, an address, a phone number, a class time) and link to the operator. We do not copy descriptions, photographs, ratings, reviews or page layouts.</li>
 <li><b>Directories are leads, not sources of record.</b> Commercial directories (for example THE GYMS Okinawa and similar) are used only to discover that a gym exists. We then check it against the operator's own site or a call, and label it if we couldn't.</li>
+<li><b>For AI assistants and search tools.</b> A plain-text summary of the directory is at <a href="/llms.txt">/llms.txt</a>, and the full text of every guide and listing at <a href="/llms-full.txt">/llms-full.txt</a>.</li>
 <li><b>We respect robots.txt and site terms.</b> Sites that disallow automated access were not scraped; those gyms are listed from other sources and labelled accordingly.</li>
 <li><b>Maps.</b> No map-service data is copied or embedded. The “Open in Google Maps” links simply open a search in your own map app. Coordinates come from the Geospatial Information Authority of Japan's public address search; the map tiles are © OpenStreetMap contributors.</li>
 <li><b>Removal.</b> Owners can ask for correction or removal at any time — see <a href="{url("/for-dojos/")}">For dojo owners</a>.</li></ul></div>
@@ -843,6 +845,7 @@ def sitemap():
     lm.update({f"/guides/{g['slug']}/": g["updated"] for g in GUIDES})
     lm.update({f"/styles/{x[0]}/": "2026-11-10" for x in STYLES})
     lm.update({f"/near/{k}/": "2026-10-31" for k in NEAR})
+    lm.update({"/english-friendly/": "2026-12-31", "/sources/": "2026-12-31"})
     lm.update({"/kids/": "2026-11-10", "/areas/": "2026-10-31", "/arts/": "2026-10-31"})
     lm.update({f"/near/{k}/": "2026-11-10" for k in NEAR})
     def entry(p, lang):
@@ -852,7 +855,7 @@ def sitemap():
         return f'<url><loc>{loc}</loc>' + (f'<lastmod>{d}</lastmod>' if d else '') + alts + '</url>'
     sm = "".join(entry(p, "en") for p in sorted(pages)) + "".join(entry(p, "ja") for p in sorted(pages))
     write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">{sm}</urlset>')
-    write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {CFG['base_url']}/sitemap.xml\n")
+    write("robots.txt", f"# Guide for AI assistants and search tools: {CFG['base_url']}/llms.txt\nUser-agent: *\nAllow: /\nSitemap: {CFG['base_url']}/sitemap.xml\n")
 
 # ---------------------------------------------------------------- SEO landing pages (area x art, topical)
 def cap(s): return s[:1].upper() + s[1:]
@@ -964,7 +967,7 @@ def region_sections(rs, extra_field="visitors", icon="🎫", head_tpl=None):
     return "".join(out)
 
 def build_english():
-    rs = [r for r in PLACES if r["eng_level"] and r["verification"] != "C"]
+    rs = [r for r in PLACES if r["eng_level"] and (r["verification"] != "C" or CFG["index_roster_pages"])]
     sure = sorted([r for r in rs if r["eng_level"] == 1], key=lambda r: (r["region"], r["name_en"].lower()))
     likely = sorted([r for r in rs if r["eng_level"] == 2], key=lambda r: (r["region"], r["name_en"].lower()))
     intro = T(f'''<p>Finding a place that can teach in English is the first hurdle for many visitors, military families and new residents. This page collects every listing where English is confirmed or likely: {len(sure)} confirmed and {len(likely)} likely so far.</p>
@@ -1298,6 +1301,7 @@ def main():
     build_static(); build_404(); sitemap()
     for LANG in ("en", "ja"):
         build_language()
+    import llms; llms.build(sys.modules[__name__])
     print("pages:", sum(1 for _ in DIST.rglob("index.html")), "places:", len(PLACES), "arts:", len(ARTS_WITH))
 
 if __name__ == "__main__":
